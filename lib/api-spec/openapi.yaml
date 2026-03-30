@@ -1,6 +1,5 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
   description: API specification
@@ -10,6 +9,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: compare
+    description: Document comparison operations
 paths:
   /healthz:
     get:
@@ -24,6 +25,49 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /compare:
+    post:
+      operationId: compareDocuments
+      tags: [compare]
+      summary: Compare two documents
+      description: Compare a PDF and Word document and return differences
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file1:
+                  type: string
+                  format: binary
+                  description: First document (PDF or DOCX)
+                file2:
+                  type: string
+                  format: binary
+                  description: Second document (PDF or DOCX)
+              required:
+                - file1
+                - file2
+      responses:
+        "200":
+          description: Comparison result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompareResult"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +77,69 @@ components:
           type: string
       required:
         - status
-
+    DiffSegment:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [equal, added, removed, changed]
+          description: Type of difference
+        text:
+          type: string
+          description: The text content of this segment
+        lineNumber:
+          type: integer
+          description: Line number in the document
+      required:
+        - type
+        - text
+        - lineNumber
+    DocumentSide:
+      type: object
+      properties:
+        fileName:
+          type: string
+        segments:
+          type: array
+          items:
+            $ref: "#/components/schemas/DiffSegment"
+      required:
+        - fileName
+        - segments
+    CompareResult:
+      type: object
+      properties:
+        left:
+          $ref: "#/components/schemas/DocumentSide"
+        right:
+          $ref: "#/components/schemas/DocumentSide"
+        stats:
+          type: object
+          properties:
+            totalLines:
+              type: integer
+            addedLines:
+              type: integer
+            removedLines:
+              type: integer
+            changedLines:
+              type: integer
+            equalLines:
+              type: integer
+          required:
+            - totalLines
+            - addedLines
+            - removedLines
+            - changedLines
+            - equalLines
+      required:
+        - left
+        - right
+        - stats
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error

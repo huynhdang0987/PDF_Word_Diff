@@ -5,18 +5,26 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  CompareDocumentsBody,
+  CompareResult,
+  ErrorResponse,
+  HealthStatus,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -99,3 +107,93 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * Compare a PDF and Word document and return differences
+ * @summary Compare two documents
+ */
+export const getCompareDocumentsUrl = () => {
+  return `/api/compare`;
+};
+
+export const compareDocuments = async (
+  compareDocumentsBody: CompareDocumentsBody,
+  options?: RequestInit,
+): Promise<CompareResult> => {
+  const formData = new FormData();
+  formData.append(`file1`, compareDocumentsBody.file1);
+  formData.append(`file2`, compareDocumentsBody.file2);
+
+  return customFetch<CompareResult>(getCompareDocumentsUrl(), {
+    ...options,
+    method: "POST",
+    body: formData,
+  });
+};
+
+export const getCompareDocumentsMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof compareDocuments>>,
+    TError,
+    { data: BodyType<CompareDocumentsBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof compareDocuments>>,
+  TError,
+  { data: BodyType<CompareDocumentsBody> },
+  TContext
+> => {
+  const mutationKey = ["compareDocuments"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof compareDocuments>>,
+    { data: BodyType<CompareDocumentsBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return compareDocuments(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CompareDocumentsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof compareDocuments>>
+>;
+export type CompareDocumentsMutationBody = BodyType<CompareDocumentsBody>;
+export type CompareDocumentsMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Compare two documents
+ */
+export const useCompareDocuments = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof compareDocuments>>,
+    TError,
+    { data: BodyType<CompareDocumentsBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof compareDocuments>>,
+  TError,
+  { data: BodyType<CompareDocumentsBody> },
+  TContext
+> => {
+  return useMutation(getCompareDocumentsMutationOptions(options));
+};

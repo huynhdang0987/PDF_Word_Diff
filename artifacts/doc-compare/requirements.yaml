@@ -1,0 +1,5 @@
+packages:
+  "react-dropzone": "Drag and drop file uploads for documents"
+  "framer-motion": "Smooth animations for page transitions and panels"
+  "clsx": "Class name merging utility"
+  "tailwind-merge": "Tailwind class merging utility"

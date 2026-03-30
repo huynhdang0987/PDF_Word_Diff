@@ -6,4 +6,11 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./compareDocumentsBody";
+export * from "./compareResult";
+export * from "./compareResultStats";
+export * from "./diffSegment";
+export * from "./diffSegmentType";
+export * from "./documentSide";
+export * from "./errorResponse";
 export * from "./healthStatus";

@@ -8,3 +8,55 @@
 export interface HealthStatus {
   status: string;
 }
+
+/**
+ * Type of difference
+ */
+export type DiffSegmentType =
+  (typeof DiffSegmentType)[keyof typeof DiffSegmentType];
+
+export const DiffSegmentType = {
+  equal: "equal",
+  added: "added",
+  removed: "removed",
+  changed: "changed",
+} as const;
+
+export interface DiffSegment {
+  /** Type of difference */
+  type: DiffSegmentType;
+  /** The text content of this segment */
+  text: string;
+  /** Line number in the document */
+  lineNumber: number;
+}
+
+export interface DocumentSide {
+  fileName: string;
+  segments: DiffSegment[];
+}
+
+export type CompareResultStats = {
+  totalLines: number;
+  addedLines: number;
+  removedLines: number;
+  changedLines: number;
+  equalLines: number;
+};
+
+export interface CompareResult {
+  left: DocumentSide;
+  right: DocumentSide;
+  stats: CompareResultStats;
+}
+
+export interface ErrorResponse {
+  error: string;
+}
+
+export type CompareDocumentsBody = {
+  /** First document (PDF or DOCX) */
+  file1: Blob;
+  /** Second document (PDF or DOCX) */
+  file2: Blob;
+};

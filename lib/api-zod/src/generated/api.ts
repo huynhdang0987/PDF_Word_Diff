@@ -14,3 +14,46 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * Compare a PDF and Word document and return differences
+ * @summary Compare two documents
+ */
+export const CompareDocumentsBody = zod.object({
+  file1: zod.instanceof(File).describe("First document (PDF or DOCX)"),
+  file2: zod.instanceof(File).describe("Second document (PDF or DOCX)"),
+});
+
+export const CompareDocumentsResponse = zod.object({
+  left: zod.object({
+    fileName: zod.string(),
+    segments: zod.array(
+      zod.object({
+        type: zod
+          .enum(["equal", "added", "removed", "changed"])
+          .describe("Type of difference"),
+        text: zod.string().describe("The text content of this segment"),
+        lineNumber: zod.number().describe("Line number in the document"),
+      }),
+    ),
+  }),
+  right: zod.object({
+    fileName: zod.string(),
+    segments: zod.array(
+      zod.object({
+        type: zod
+          .enum(["equal", "added", "removed", "changed"])
+          .describe("Type of difference"),
+        text: zod.string().describe("The text content of this segment"),
+        lineNumber: zod.number().describe("Line number in the document"),
+      }),
+    ),
+  }),
+  stats: zod.object({
+    totalLines: zod.number(),
+    addedLines: zod.number(),
+    removedLines: zod.number(),
+    changedLines: zod.number(),
+    equalLines: zod.number(),
+  }),
+});
