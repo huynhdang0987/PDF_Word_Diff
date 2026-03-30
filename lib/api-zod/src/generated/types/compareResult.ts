@@ -6,10 +6,11 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CompareResultStats } from "./compareResultStats";
-import type { DocumentSide } from "./documentSide";
+import type { DiffRow } from "./diffRow";
 
 export interface CompareResult {
-  left: DocumentSide;
-  right: DocumentSide;
+  leftFileName: string;
+  rightFileName: string;
+  rows: DiffRow[];
   stats: CompareResultStats;
 }

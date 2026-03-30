@@ -7,6 +7,5 @@
  */
 
 export interface SummarizeResult {
-  /** AI-generated summary of document differences */
   summary: string;
 }

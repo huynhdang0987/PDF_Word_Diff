@@ -5,9 +5,9 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { DiffSegment } from "./diffSegment";
+import type { DiffCell } from "./diffCell";
 
-export interface DocumentSide {
-  fileName: string;
-  segments: DiffSegment[];
+export interface DiffRow {
+  left?: DiffCell;
+  right?: DiffCell;
 }

@@ -25,30 +25,26 @@ export const CompareDocumentsBody = zod.object({
 });
 
 export const CompareDocumentsResponse = zod.object({
-  left: zod.object({
-    fileName: zod.string(),
-    segments: zod.array(
-      zod.object({
-        type: zod
-          .enum(["equal", "added", "removed", "changed"])
-          .describe("Type of difference"),
-        text: zod.string().describe("The text content of this segment"),
-        lineNumber: zod.number().describe("Line number in the document"),
-      }),
-    ),
-  }),
-  right: zod.object({
-    fileName: zod.string(),
-    segments: zod.array(
-      zod.object({
-        type: zod
-          .enum(["equal", "added", "removed", "changed"])
-          .describe("Type of difference"),
-        text: zod.string().describe("The text content of this segment"),
-        lineNumber: zod.number().describe("Line number in the document"),
-      }),
-    ),
-  }),
+  leftFileName: zod.string(),
+  rightFileName: zod.string(),
+  rows: zod.array(
+    zod.object({
+      left: zod
+        .object({
+          text: zod.string(),
+          type: zod.enum(["equal", "added", "removed"]),
+          lineNumber: zod.number(),
+        })
+        .optional(),
+      right: zod
+        .object({
+          text: zod.string(),
+          type: zod.enum(["equal", "added", "removed"]),
+          lineNumber: zod.number(),
+        })
+        .optional(),
+    }),
+  ),
   stats: zod.object({
     totalLines: zod.number(),
     addedLines: zod.number(),
@@ -68,16 +64,10 @@ export const SummarizeComparisonBody = zod.object({
   addedLines: zod.number(),
   removedLines: zod.number(),
   equalLines: zod.number(),
-  addedSamples: zod
-    .array(zod.string())
-    .describe("Sample of added lines for context"),
-  removedSamples: zod
-    .array(zod.string())
-    .describe("Sample of removed lines for context"),
+  addedSamples: zod.array(zod.string()),
+  removedSamples: zod.array(zod.string()),
 });
 
 export const SummarizeComparisonResponse = zod.object({
-  summary: zod
-    .string()
-    .describe("AI-generated summary of document differences"),
+  summary: zod.string(),
 });

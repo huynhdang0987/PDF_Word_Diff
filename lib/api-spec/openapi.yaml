@@ -104,42 +104,38 @@ components:
           type: string
       required:
         - status
-    DiffSegment:
+    DiffCell:
       type: object
       properties:
-        type:
-          type: string
-          enum: [equal, added, removed, changed]
-          description: Type of difference
         text:
           type: string
-          description: The text content of this segment
+        type:
+          type: string
+          enum: [equal, added, removed]
         lineNumber:
           type: integer
-          description: Line number in the document
       required:
-        - type
         - text
+        - type
         - lineNumber
-    DocumentSide:
-      type: object
-      properties:
-        fileName:
-          type: string
-        segments:
-          type: array
-          items:
-            $ref: "#/components/schemas/DiffSegment"
-      required:
-        - fileName
-        - segments
-    CompareResult:
+    DiffRow:
       type: object
       properties:
         left:
-          $ref: "#/components/schemas/DocumentSide"
+          $ref: "#/components/schemas/DiffCell"
         right:
-          $ref: "#/components/schemas/DocumentSide"
+          $ref: "#/components/schemas/DiffCell"
+    CompareResult:
+      type: object
+      properties:
+        leftFileName:
+          type: string
+        rightFileName:
+          type: string
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/DiffRow"
         stats:
           type: object
           properties:
@@ -160,8 +156,9 @@ components:
             - changedLines
             - equalLines
       required:
-        - left
-        - right
+        - leftFileName
+        - rightFileName
+        - rows
         - stats
     ErrorResponse:
       type: object
@@ -187,12 +184,10 @@ components:
           type: array
           items:
             type: string
-          description: Sample of added lines for context
         removedSamples:
           type: array
           items:
             type: string
-          description: Sample of removed lines for context
       required:
         - leftFileName
         - rightFileName
@@ -206,6 +201,5 @@ components:
       properties:
         summary:
           type: string
-          description: AI-generated summary of document differences
       required:
         - summary

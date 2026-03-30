@@ -6,15 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-/**
- * Type of difference
- */
-export type DiffSegmentType =
-  (typeof DiffSegmentType)[keyof typeof DiffSegmentType];
+export type DiffCellType = (typeof DiffCellType)[keyof typeof DiffCellType];
 
-export const DiffSegmentType = {
+export const DiffCellType = {
   equal: "equal",
   added: "added",
   removed: "removed",
-  changed: "changed",
 } as const;

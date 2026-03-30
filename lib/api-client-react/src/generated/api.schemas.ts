@@ -9,31 +9,23 @@ export interface HealthStatus {
   status: string;
 }
 
-/**
- * Type of difference
- */
-export type DiffSegmentType =
-  (typeof DiffSegmentType)[keyof typeof DiffSegmentType];
+export type DiffCellType = (typeof DiffCellType)[keyof typeof DiffCellType];
 
-export const DiffSegmentType = {
+export const DiffCellType = {
   equal: "equal",
   added: "added",
   removed: "removed",
-  changed: "changed",
 } as const;
 
-export interface DiffSegment {
-  /** Type of difference */
-  type: DiffSegmentType;
-  /** The text content of this segment */
+export interface DiffCell {
   text: string;
-  /** Line number in the document */
+  type: DiffCellType;
   lineNumber: number;
 }
 
-export interface DocumentSide {
-  fileName: string;
-  segments: DiffSegment[];
+export interface DiffRow {
+  left?: DiffCell;
+  right?: DiffCell;
 }
 
 export type CompareResultStats = {
@@ -45,8 +37,9 @@ export type CompareResultStats = {
 };
 
 export interface CompareResult {
-  left: DocumentSide;
-  right: DocumentSide;
+  leftFileName: string;
+  rightFileName: string;
+  rows: DiffRow[];
   stats: CompareResultStats;
 }
 
@@ -60,14 +53,11 @@ export interface SummarizeRequest {
   addedLines: number;
   removedLines: number;
   equalLines: number;
-  /** Sample of added lines for context */
   addedSamples: string[];
-  /** Sample of removed lines for context */
   removedSamples: string[];
 }
 
 export interface SummarizeResult {
-  /** AI-generated summary of document differences */
   summary: string;
 }
 

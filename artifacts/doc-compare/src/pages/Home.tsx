@@ -52,19 +52,19 @@ export default function Home() {
 
   const handleSummarize = () => {
     if (!compareResult) return;
-    const addedSamples = compareResult.right.segments
-      .filter(s => s.type === "added")
+    const addedSamples = compareResult.rows
+      .filter(r => r.right?.type === "added")
       .slice(0, 15)
-      .map(s => s.text);
-    const removedSamples = compareResult.left.segments
-      .filter(s => s.type === "removed")
+      .map(r => r.right?.text ?? "");
+    const removedSamples = compareResult.rows
+      .filter(r => r.left?.type === "removed")
       .slice(0, 15)
-      .map(s => s.text);
+      .map(r => r.left?.text ?? "");
 
     summarize({
       data: {
-        leftFileName: compareResult.left.fileName,
-        rightFileName: compareResult.right.fileName,
+        leftFileName: compareResult.leftFileName,
+        rightFileName: compareResult.rightFileName,
         addedLines: compareResult.stats.addedLines,
         removedLines: compareResult.stats.removedLines,
         equalLines: compareResult.stats.equalLines,
@@ -96,7 +96,7 @@ export default function Home() {
           {compareResult && (
             <Button variant="outline" size="sm" onClick={handleReset} className="gap-2">
               <RefreshCcw className="h-4 w-4" />
-              New Comparison
+              So sánh mới
             </Button>
           )}
         </div>
@@ -115,16 +115,16 @@ export default function Home() {
             >
               <div className="text-center mb-12">
                 <h2 className="text-3xl font-bold text-foreground tracking-tight sm:text-4xl mb-4">
-                  Compare Documents with Precision
+                  So sánh tài liệu chính xác
                 </h2>
                 <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-                  Upload your original and modified documents to instantly visualize additions, deletions, and modifications line by line.
+                  Tải lên tài liệu gốc và tài liệu đã chỉnh sửa để xem ngay những điểm thêm, xoá và thay đổi theo từng dòng.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-6 items-center bg-card p-6 sm:p-8 rounded-3xl shadow-xl shadow-black/5 border border-border">
                 <FileUploader
-                  label="Original Document"
+                  label="Tài liệu gốc"
                   file={file1}
                   onFileSelect={setFile1}
                 />
@@ -137,7 +137,7 @@ export default function Home() {
                 </div>
 
                 <FileUploader
-                  label="Modified Document"
+                  label="Tài liệu đã chỉnh sửa"
                   file={file2}
                   onFileSelect={setFile2}
                 />
@@ -150,7 +150,7 @@ export default function Home() {
                   disabled={!file1 || !file2}
                   onClick={handleCompare}
                 >
-                  Compare Documents
+                  So sánh tài liệu
                 </Button>
               </div>
             </motion.div>
@@ -168,8 +168,8 @@ export default function Home() {
                 <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full" />
                 <Loader2 className="h-12 w-12 text-primary animate-spin relative z-10" />
               </div>
-              <h3 className="mt-6 text-xl font-semibold text-foreground">Analyzing Documents</h3>
-              <p className="text-muted-foreground mt-2">Extracting text and calculating differences...</p>
+              <h3 className="mt-6 text-xl font-semibold text-foreground">Đang phân tích tài liệu</h3>
+              <p className="text-muted-foreground mt-2">Trích xuất văn bản và tính toán sự khác biệt...</p>
             </motion.div>
           )}
 
@@ -180,7 +180,8 @@ export default function Home() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4 }}
             >
-              <div className="flex items-center justify-between mb-4 gap-4 flex-wrap">
+              {/* Stats + AI button row */}
+              <div className="flex items-start sm:items-center justify-between gap-4 mb-4 flex-wrap">
                 <StatsBar stats={compareResult.stats} />
                 <Button
                   onClick={handleSummarize}
@@ -235,6 +236,7 @@ export default function Home() {
                 )}
               </AnimatePresence>
 
+              {/* Diff viewer */}
               <CompareViewer result={compareResult} />
             </motion.div>
           )}

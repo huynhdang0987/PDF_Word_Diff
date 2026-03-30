@@ -3,7 +3,7 @@ import multer from "multer";
 import { diffLines } from "diff";
 import mammoth from "mammoth";
 import PDFParser from "pdf2json";
-import type { CompareResult, DiffSegment } from "@workspace/api-zod";
+import type { CompareResult, DiffCell, DiffRow } from "@workspace/api-zod";
 
 const router: IRouter = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } });
@@ -31,34 +31,68 @@ async function extractText(buffer: Buffer, originalname: string): Promise<string
   throw new Error(`Unsupported file type: ${ext}. Please upload PDF or DOCX files.`);
 }
 
-function buildSegments(diffResult: ReturnType<typeof diffLines>, isLeft: boolean): DiffSegment[] {
-  const segments: DiffSegment[] = [];
-  let lineNumber = 1;
+function splitLines(value: string): string[] {
+  const lines = value.split("\n");
+  if (lines[lines.length - 1] === "") lines.pop();
+  return lines;
+}
 
-  for (const part of diffResult) {
-    const partLines = part.value.split("\n");
-    if (partLines[partLines.length - 1] === "") partLines.pop();
+function buildAlignedRows(diffResult: ReturnType<typeof diffLines>): DiffRow[] {
+  const rows: DiffRow[] = [];
+  let leftLineNum = 1;
+  let rightLineNum = 1;
+  let i = 0;
 
-    if (part.removed) {
-      if (isLeft) {
-        for (const line of partLines) {
-          segments.push({ type: "removed", text: line, lineNumber: lineNumber++ });
-        }
+  while (i < diffResult.length) {
+    const part = diffResult[i];
+
+    if (!part.added && !part.removed) {
+      // Equal block — both sides show the same lines, perfectly aligned
+      const lines = splitLines(part.value);
+      for (const line of lines) {
+        const cell: DiffCell = { text: line, type: "equal", lineNumber: 0 };
+        rows.push({
+          left: { ...cell, lineNumber: leftLineNum++ },
+          right: { ...cell, lineNumber: rightLineNum++ },
+        });
+      }
+      i++;
+    } else if (part.removed) {
+      // Collect consecutive removed then added (change block)
+      const removedLines = splitLines(part.value);
+      let addedLines: string[] = [];
+      i++;
+      if (i < diffResult.length && diffResult[i].added) {
+        addedLines = splitLines(diffResult[i].value);
+        i++;
+      }
+
+      // Pair up removed + added line by line
+      const maxLen = Math.max(removedLines.length, addedLines.length);
+      for (let j = 0; j < maxLen; j++) {
+        const left: DiffCell | undefined =
+          j < removedLines.length
+            ? { text: removedLines[j], type: "removed", lineNumber: leftLineNum++ }
+            : undefined;
+        const right: DiffCell | undefined =
+          j < addedLines.length
+            ? { text: addedLines[j], type: "added", lineNumber: rightLineNum++ }
+            : undefined;
+        rows.push({ left, right });
       }
     } else if (part.added) {
-      if (!isLeft) {
-        for (const line of partLines) {
-          segments.push({ type: "added", text: line, lineNumber: lineNumber++ });
-        }
+      // Added block with no preceding removed
+      const lines = splitLines(part.value);
+      for (const line of lines) {
+        rows.push({
+          right: { text: line, type: "added", lineNumber: rightLineNum++ },
+        });
       }
-    } else {
-      for (const line of partLines) {
-        segments.push({ type: "equal", text: line, lineNumber: lineNumber++ });
-      }
+      i++;
     }
   }
 
-  return segments;
+  return rows;
 }
 
 router.post(
@@ -84,22 +118,23 @@ router.post(
       ]);
 
       const diffResult = diffLines(text1, text2);
+      const rows = buildAlignedRows(diffResult);
 
-      const leftSegments = buildSegments(diffResult, true);
-      const rightSegments = buildSegments(diffResult, false);
-
-      const stats = {
-        totalLines: Math.max(leftSegments.length, rightSegments.length),
-        addedLines: rightSegments.filter((s) => s.type === "added").length,
-        removedLines: leftSegments.filter((s) => s.type === "removed").length,
-        changedLines: 0,
-        equalLines: leftSegments.filter((s) => s.type === "equal").length,
-      };
+      const addedLines = rows.filter((r) => r.right?.type === "added").length;
+      const removedLines = rows.filter((r) => r.left?.type === "removed").length;
+      const equalLines = rows.filter((r) => r.left?.type === "equal").length;
 
       const result: CompareResult = {
-        left: { fileName: file1.originalname, segments: leftSegments },
-        right: { fileName: file2.originalname, segments: rightSegments },
-        stats,
+        leftFileName: file1.originalname,
+        rightFileName: file2.originalname,
+        rows,
+        stats: {
+          totalLines: rows.length,
+          addedLines,
+          removedLines,
+          changedLines: 0,
+          equalLines,
+        },
       };
 
       res.json(result);

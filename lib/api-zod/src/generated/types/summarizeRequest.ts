@@ -12,8 +12,6 @@ export interface SummarizeRequest {
   addedLines: number;
   removedLines: number;
   equalLines: number;
-  /** Sample of added lines for context */
   addedSamples: string[];
-  /** Sample of removed lines for context */
   removedSamples: string[];
 }
