@@ -16,24 +16,12 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
 
-## DocuMatch — Document Comparison App
-
-Full-stack PDF/DOCX comparison web app at `artifacts/doc-compare` (React + Vite) with:
-
-- **Document comparison**: Upload two PDF or DOCX files; backend extracts text via `pdf2json` (PDF) and `mammoth` (DOCX), produces aligned GitHub-style diff rows (`DiffRow[]` with left/right `DiffCell`s)
-- **Diff viewer**: 4-column HTML table (left line#, left content, right line#, right content) with red/green backgrounds for removed/added lines
-- **AI summarization**: POST `/api/summarize` calls OpenAI `gpt-5.2` via Replit AI Integrations (`@workspace/integrations-openai-ai-server`) — returns a Vietnamese-language summary
-- **Comparison history**: Every comparison is auto-saved to PostgreSQL (`comparisons` table). `GET /api/history`, `GET /api/history/:id`, `DELETE /api/history/:id` — history sidebar in the UI with file names, stats badges, date/time, click to reload, delete button
-- **UI language**: Vietnamese throughout; uses shadcn/ui components, Tailwind, Framer Motion
-- **Key note**: Use `pdf2json` — NOT `pdf-parse` (pdf-parse uses DOMMatrix which crashes Node)
-
 ## Structure
 
 ```text
 artifacts-monorepo/
 ├── artifacts/              # Deployable applications
-│   ├── api-server/         # Express API server
-│   └── doc-compare/        # DocuMatch React+Vite frontend
+│   └── api-server/         # Express API server
 ├── lib/                    # Shared libraries
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks

@@ -13,8 +13,6 @@ tags:
     description: Document comparison operations
   - name: ai
     description: AI-powered operations
-  - name: history
-    description: Comparison history operations
 paths:
   /healthz:
     get:
@@ -68,78 +66,6 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "500":
           description: Server error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-  /history:
-    get:
-      operationId: listHistory
-      tags: [history]
-      summary: List comparison history
-      description: Returns all saved comparisons (without rows for performance)
-      responses:
-        "200":
-          description: List of history items
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  items:
-                    type: array
-                    items:
-                      $ref: "#/components/schemas/HistoryItem"
-                required:
-                  - items
-  /history/{id}:
-    get:
-      operationId: getHistoryItem
-      tags: [history]
-      summary: Get a single comparison history item
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        "200":
-          description: Full comparison with rows
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/HistoryItemFull"
-        "404":
-          description: Not found
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-    delete:
-      operationId: deleteHistoryItem
-      tags: [history]
-      summary: Delete a history item
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        "200":
-          description: Deleted successfully
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  success:
-                    type: boolean
-                required:
-                  - success
-        "404":
-          description: Not found
           content:
             application/json:
               schema:
@@ -241,85 +167,6 @@ components:
           type: string
       required:
         - error
-    HistoryItem:
-      type: object
-      properties:
-        id:
-          type: integer
-        leftFileName:
-          type: string
-        rightFileName:
-          type: string
-        stats:
-          type: object
-          properties:
-            totalLines:
-              type: integer
-            addedLines:
-              type: integer
-            removedLines:
-              type: integer
-            changedLines:
-              type: integer
-            equalLines:
-              type: integer
-          required:
-            - totalLines
-            - addedLines
-            - removedLines
-            - changedLines
-            - equalLines
-        createdAt:
-          type: string
-          format: date-time
-      required:
-        - id
-        - leftFileName
-        - rightFileName
-        - stats
-        - createdAt
-    HistoryItemFull:
-      type: object
-      properties:
-        id:
-          type: integer
-        leftFileName:
-          type: string
-        rightFileName:
-          type: string
-        stats:
-          type: object
-          properties:
-            totalLines:
-              type: integer
-            addedLines:
-              type: integer
-            removedLines:
-              type: integer
-            changedLines:
-              type: integer
-            equalLines:
-              type: integer
-          required:
-            - totalLines
-            - addedLines
-            - removedLines
-            - changedLines
-            - equalLines
-        rows:
-          type: array
-          items:
-            $ref: "#/components/schemas/DiffRow"
-        createdAt:
-          type: string
-          format: date-time
-      required:
-        - id
-        - leftFileName
-        - rightFileName
-        - stats
-        - rows
-        - createdAt
     SummarizeRequest:
       type: object
       properties:
