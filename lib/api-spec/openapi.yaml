@@ -11,6 +11,8 @@ tags:
     description: Health operations
   - name: compare
     description: Document comparison operations
+  - name: ai
+    description: AI-powered operations
 paths:
   /healthz:
     get:
@@ -62,6 +64,31 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /summarize:
+    post:
+      operationId: summarizeComparison
+      tags: [ai]
+      summary: AI summarize document differences
+      description: Use AI to generate a summary of the differences between two documents
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SummarizeRequest"
+      responses:
+        "200":
+          description: Summary result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SummarizeResult"
         "500":
           description: Server error
           content:
@@ -143,3 +170,42 @@ components:
           type: string
       required:
         - error
+    SummarizeRequest:
+      type: object
+      properties:
+        leftFileName:
+          type: string
+        rightFileName:
+          type: string
+        addedLines:
+          type: integer
+        removedLines:
+          type: integer
+        equalLines:
+          type: integer
+        addedSamples:
+          type: array
+          items:
+            type: string
+          description: Sample of added lines for context
+        removedSamples:
+          type: array
+          items:
+            type: string
+          description: Sample of removed lines for context
+      required:
+        - leftFileName
+        - rightFileName
+        - addedLines
+        - removedLines
+        - equalLines
+        - addedSamples
+        - removedSamples
+    SummarizeResult:
+      type: object
+      properties:
+        summary:
+          type: string
+          description: AI-generated summary of document differences
+      required:
+        - summary

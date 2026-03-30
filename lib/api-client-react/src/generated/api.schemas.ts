@@ -54,6 +54,23 @@ export interface ErrorResponse {
   error: string;
 }
 
+export interface SummarizeRequest {
+  leftFileName: string;
+  rightFileName: string;
+  addedLines: number;
+  removedLines: number;
+  equalLines: number;
+  /** Sample of added lines for context */
+  addedSamples: string[];
+  /** Sample of removed lines for context */
+  removedSamples: string[];
+}
+
+export interface SummarizeResult {
+  /** AI-generated summary of document differences */
+  summary: string;
+}
+
 export type CompareDocumentsBody = {
   /** First document (PDF or DOCX) */
   file1: Blob;

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { FileSearch, ArrowRight, RefreshCcw, Loader2 } from "lucide-react";
-import { useCompareDocuments } from "@workspace/api-client-react";
+import { FileSearch, ArrowRight, RefreshCcw, Loader2, Sparkles, ChevronDown, ChevronUp } from "lucide-react";
+import { useCompareDocuments, useSummarizeComparison } from "@workspace/api-client-react";
 
 import { FileUploader } from "@/components/FileUploader";
 import { CompareViewer } from "@/components/CompareViewer";
@@ -12,14 +12,33 @@ import { useToast } from "@/hooks/use-toast";
 export default function Home() {
   const [file1, setFile1] = useState<File | null>(null);
   const [file2, setFile2] = useState<File | null>(null);
+  const [showSummary, setShowSummary] = useState(false);
   const { toast } = useToast();
 
   const { mutate: compareDocs, data: compareResult, isPending, reset } = useCompareDocuments({
     mutation: {
+      onSuccess: () => {
+        setShowSummary(false);
+      },
       onError: (error) => {
         toast({
           title: "Comparison Failed",
           description: error.error?.error || "An unexpected error occurred while comparing documents.",
+          variant: "destructive",
+        });
+      }
+    }
+  });
+
+  const { mutate: summarize, data: summaryResult, isPending: isSummarizing, reset: resetSummary } = useSummarizeComparison({
+    mutation: {
+      onSuccess: () => {
+        setShowSummary(true);
+      },
+      onError: () => {
+        toast({
+          title: "Summary Failed",
+          description: "Could not generate AI summary. Please try again.",
           variant: "destructive",
         });
       }
@@ -31,10 +50,36 @@ export default function Home() {
     compareDocs({ data: { file1, file2 } });
   };
 
+  const handleSummarize = () => {
+    if (!compareResult) return;
+    const addedSamples = compareResult.right.segments
+      .filter(s => s.type === "added")
+      .slice(0, 15)
+      .map(s => s.text);
+    const removedSamples = compareResult.left.segments
+      .filter(s => s.type === "removed")
+      .slice(0, 15)
+      .map(s => s.text);
+
+    summarize({
+      data: {
+        leftFileName: compareResult.left.fileName,
+        rightFileName: compareResult.right.fileName,
+        addedLines: compareResult.stats.addedLines,
+        removedLines: compareResult.stats.removedLines,
+        equalLines: compareResult.stats.equalLines,
+        addedSamples,
+        removedSamples,
+      }
+    });
+  };
+
   const handleReset = () => {
     setFile1(null);
     setFile2(null);
+    setShowSummary(false);
     reset();
+    resetSummary();
   };
 
   return (
@@ -135,7 +180,61 @@ export default function Home() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4 }}
             >
-              <StatsBar stats={compareResult.stats} />
+              <div className="flex items-center justify-between mb-4 gap-4 flex-wrap">
+                <StatsBar stats={compareResult.stats} />
+                <Button
+                  onClick={handleSummarize}
+                  disabled={isSummarizing}
+                  className="gap-2 rounded-full flex-shrink-0"
+                  variant="outline"
+                >
+                  {isSummarizing ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      AI đang phân tích...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-4 w-4 text-amber-500" />
+                      Tóm tắt bằng AI
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              {/* AI Summary Panel */}
+              <AnimatePresence>
+                {summaryResult && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.3 }}
+                    className="mb-4 overflow-hidden"
+                  >
+                    <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center gap-2">
+                          <Sparkles className="h-4 w-4 text-amber-500" />
+                          <span className="font-semibold text-amber-900 text-sm">Tóm tắt bằng AI</span>
+                        </div>
+                        <button
+                          onClick={() => setShowSummary(!showSummary)}
+                          className="text-amber-700 hover:text-amber-900 transition-colors"
+                        >
+                          {showSummary ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                        </button>
+                      </div>
+                      {showSummary && (
+                        <div className="text-amber-900 text-sm leading-relaxed whitespace-pre-wrap">
+                          {summaryResult.summary}
+                        </div>
+                      )}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
               <CompareViewer result={compareResult} />
             </motion.div>
           )}

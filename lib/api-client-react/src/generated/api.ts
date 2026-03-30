@@ -21,6 +21,8 @@ import type {
   CompareResult,
   ErrorResponse,
   HealthStatus,
+  SummarizeRequest,
+  SummarizeResult,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -196,4 +198,91 @@ export const useCompareDocuments = <
   TContext
 > => {
   return useMutation(getCompareDocumentsMutationOptions(options));
+};
+
+/**
+ * Use AI to generate a summary of the differences between two documents
+ * @summary AI summarize document differences
+ */
+export const getSummarizeComparisonUrl = () => {
+  return `/api/summarize`;
+};
+
+export const summarizeComparison = async (
+  summarizeRequest: SummarizeRequest,
+  options?: RequestInit,
+): Promise<SummarizeResult> => {
+  return customFetch<SummarizeResult>(getSummarizeComparisonUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(summarizeRequest),
+  });
+};
+
+export const getSummarizeComparisonMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof summarizeComparison>>,
+    TError,
+    { data: BodyType<SummarizeRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof summarizeComparison>>,
+  TError,
+  { data: BodyType<SummarizeRequest> },
+  TContext
+> => {
+  const mutationKey = ["summarizeComparison"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof summarizeComparison>>,
+    { data: BodyType<SummarizeRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return summarizeComparison(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SummarizeComparisonMutationResult = NonNullable<
+  Awaited<ReturnType<typeof summarizeComparison>>
+>;
+export type SummarizeComparisonMutationBody = BodyType<SummarizeRequest>;
+export type SummarizeComparisonMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary AI summarize document differences
+ */
+export const useSummarizeComparison = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof summarizeComparison>>,
+    TError,
+    { data: BodyType<SummarizeRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof summarizeComparison>>,
+  TError,
+  { data: BodyType<SummarizeRequest> },
+  TContext
+> => {
+  return useMutation(getSummarizeComparisonMutationOptions(options));
 };

@@ -14,3 +14,5 @@ export * from "./diffSegmentType";
 export * from "./documentSide";
 export * from "./errorResponse";
 export * from "./healthStatus";
+export * from "./summarizeRequest";
+export * from "./summarizeResult";

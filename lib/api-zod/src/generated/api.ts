@@ -57,3 +57,27 @@ export const CompareDocumentsResponse = zod.object({
     equalLines: zod.number(),
   }),
 });
+
+/**
+ * Use AI to generate a summary of the differences between two documents
+ * @summary AI summarize document differences
+ */
+export const SummarizeComparisonBody = zod.object({
+  leftFileName: zod.string(),
+  rightFileName: zod.string(),
+  addedLines: zod.number(),
+  removedLines: zod.number(),
+  equalLines: zod.number(),
+  addedSamples: zod
+    .array(zod.string())
+    .describe("Sample of added lines for context"),
+  removedSamples: zod
+    .array(zod.string())
+    .describe("Sample of removed lines for context"),
+});
+
+export const SummarizeComparisonResponse = zod.object({
+  summary: zod
+    .string()
+    .describe("AI-generated summary of document differences"),
+});
