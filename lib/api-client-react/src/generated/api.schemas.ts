@@ -47,6 +47,39 @@ export interface ErrorResponse {
   error: string;
 }
 
+export type HistoryItemStats = {
+  totalLines: number;
+  addedLines: number;
+  removedLines: number;
+  changedLines: number;
+  equalLines: number;
+};
+
+export interface HistoryItem {
+  id: number;
+  leftFileName: string;
+  rightFileName: string;
+  stats: HistoryItemStats;
+  createdAt: string;
+}
+
+export type HistoryItemFullStats = {
+  totalLines: number;
+  addedLines: number;
+  removedLines: number;
+  changedLines: number;
+  equalLines: number;
+};
+
+export interface HistoryItemFull {
+  id: number;
+  leftFileName: string;
+  rightFileName: string;
+  stats: HistoryItemFullStats;
+  rows: DiffRow[];
+  createdAt: string;
+}
+
 export interface SummarizeRequest {
   leftFileName: string;
   rightFileName: string;
@@ -66,4 +99,12 @@ export type CompareDocumentsBody = {
   file1: Blob;
   /** Second document (PDF or DOCX) */
   file2: Blob;
+};
+
+export type ListHistory200 = {
+  items: HistoryItem[];
+};
+
+export type DeleteHistoryItem200 = {
+  success: boolean;
 };

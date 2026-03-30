@@ -3,6 +3,7 @@ import multer from "multer";
 import { diffLines } from "diff";
 import mammoth from "mammoth";
 import PDFParser from "pdf2json";
+import { db, comparisonsTable } from "@workspace/db";
 import type { CompareResult, DiffCell, DiffRow } from "@workspace/api-zod";
 
 const router: IRouter = Router();
@@ -136,6 +137,14 @@ router.post(
           equalLines,
         },
       };
+
+      // Save to history (non-blocking)
+      db.insert(comparisonsTable).values({
+        leftFileName: file1.originalname,
+        rightFileName: file2.originalname,
+        stats: stats as any,
+        rows: rows as any,
+      }).catch((e) => req.log.warn({ err: e }, "Failed to save comparison history"));
 
       res.json(result);
     } catch (err: unknown) {

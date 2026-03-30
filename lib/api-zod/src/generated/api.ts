@@ -55,6 +55,78 @@ export const CompareDocumentsResponse = zod.object({
 });
 
 /**
+ * Returns all saved comparisons (without rows for performance)
+ * @summary List comparison history
+ */
+export const ListHistoryResponse = zod.object({
+  items: zod.array(
+    zod.object({
+      id: zod.number(),
+      leftFileName: zod.string(),
+      rightFileName: zod.string(),
+      stats: zod.object({
+        totalLines: zod.number(),
+        addedLines: zod.number(),
+        removedLines: zod.number(),
+        changedLines: zod.number(),
+        equalLines: zod.number(),
+      }),
+      createdAt: zod.coerce.date(),
+    }),
+  ),
+});
+
+/**
+ * @summary Get a single comparison history item
+ */
+export const GetHistoryItemParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetHistoryItemResponse = zod.object({
+  id: zod.number(),
+  leftFileName: zod.string(),
+  rightFileName: zod.string(),
+  stats: zod.object({
+    totalLines: zod.number(),
+    addedLines: zod.number(),
+    removedLines: zod.number(),
+    changedLines: zod.number(),
+    equalLines: zod.number(),
+  }),
+  rows: zod.array(
+    zod.object({
+      left: zod
+        .object({
+          text: zod.string(),
+          type: zod.enum(["equal", "added", "removed"]),
+          lineNumber: zod.number(),
+        })
+        .optional(),
+      right: zod
+        .object({
+          text: zod.string(),
+          type: zod.enum(["equal", "added", "removed"]),
+          lineNumber: zod.number(),
+        })
+        .optional(),
+    }),
+  ),
+  createdAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Delete a history item
+ */
+export const DeleteHistoryItemParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const DeleteHistoryItemResponse = zod.object({
+  success: zod.boolean(),
+});
+
+/**
  * Use AI to generate a summary of the differences between two documents
  * @summary AI summarize document differences
  */
