@@ -1,11 +1,11 @@
 import { Router, type IRouter } from "express";
-import { openai } from "@workspace/integrations-openai-ai-server";
 import { SummarizeComparisonBody } from "@workspace/api-zod";
 
 const router: IRouter = Router();
 
 router.post("/summarize", async (req, res) => {
   try {
+    const { openai } = await import("@workspace/integrations-openai-ai-server");
     const body = SummarizeComparisonBody.parse(req.body);
 
     const addedPreview = body.addedSamples.slice(0, 10).join("\n");

@@ -1,13 +1,34 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FileSearch, ArrowRight, RefreshCcw, Loader2, Sparkles, ChevronDown, ChevronUp } from "lucide-react";
-import { useCompareDocuments, useSummarizeComparison } from "@workspace/api-client-react";
+import {
+  ApiError,
+  useCompareDocuments,
+  useSummarizeComparison,
+} from "@workspace/api-client-react";
 
 import { FileUploader } from "@/components/FileUploader";
 import { CompareViewer } from "@/components/CompareViewer";
 import { StatsBar } from "@/components/StatsBar";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+
+function describeNetworkError(message: string): string {
+  if (/failed to fetch|load failed|networkerror/i.test(message)) {
+    return `${message} — Start the API on the proxied port (default PORT=3000), or set API_PROXY_TARGET when running Vite if the API uses another URL.`;
+  }
+  return message;
+}
+
+function describeCompareError(error: unknown): string {
+  if (error instanceof ApiError && error.data && typeof error.data === "object" && "error" in error.data) {
+    return String((error.data as { error: unknown }).error);
+  }
+  if (error instanceof Error) {
+    return describeNetworkError(error.message);
+  }
+  return "An unexpected error occurred while comparing documents.";
+}
 
 export default function Home() {
   const [file1, setFile1] = useState<File | null>(null);
@@ -23,10 +44,10 @@ export default function Home() {
       onError: (error) => {
         toast({
           title: "Comparison Failed",
-          description: error.error?.error || "An unexpected error occurred while comparing documents.",
+          description: describeCompareError(error),
           variant: "destructive",
         });
-      }
+      },
     }
   });
 
@@ -35,13 +56,19 @@ export default function Home() {
       onSuccess: () => {
         setShowSummary(true);
       },
-      onError: () => {
+      onError: (error) => {
+        let description = "Could not generate AI summary. Please try again.";
+        if (error instanceof ApiError && error.data && typeof error.data === "object" && "error" in error.data) {
+          description = String((error.data as { error: unknown }).error);
+        } else if (error instanceof Error) {
+          description = describeNetworkError(error.message);
+        }
         toast({
           title: "Summary Failed",
-          description: "Could not generate AI summary. Please try again.",
+          description,
           variant: "destructive",
         });
-      }
+      },
     }
   });
 
@@ -81,7 +108,7 @@ export default function Home() {
     reset();
     resetSummary();
   };
-
+s
   return (
     <div className="min-h-screen bg-background pb-12">
       {/* Header */}

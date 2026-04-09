@@ -6,7 +6,20 @@ import PDFParser from "pdf2json";
 import type { CompareResult, DiffCell, DiffRow } from "@workspace/api-zod";
 
 const router: IRouter = Router();
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } });
+
+const defaultMaxFileMb = 100;
+const maxFileMb = (() => {
+  const raw = process.env["COMPARE_MAX_FILE_MB"];
+  if (raw == null || raw === "") return defaultMaxFileMb;
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : defaultMaxFileMb;
+})();
+const maxFileBytes = Math.floor(maxFileMb * 1024 * 1024);
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: maxFileBytes },
+});
 
 function extractPdfText(buffer: Buffer): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -95,12 +108,28 @@ function buildAlignedRows(diffResult: ReturnType<typeof diffLines>): DiffRow[] {
   return rows;
 }
 
+const parseCompareFiles = upload.fields([
+  { name: "file1", maxCount: 1 },
+  { name: "file2", maxCount: 1 },
+]);
+
 router.post(
   "/compare",
-  upload.fields([
-    { name: "file1", maxCount: 1 },
-    { name: "file2", maxCount: 1 },
-  ]),
+  (req, res, next) => {
+    parseCompareFiles(req, res, (err) => {
+      if (err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE") {
+        res.status(413).json({
+          error: `File exceeds the ${maxFileMb} MB limit. Set COMPARE_MAX_FILE_MB to a higher value on the server.`,
+        });
+        return;
+      }
+      if (err) {
+        next(err);
+        return;
+      }
+      next();
+    });
+  },
   async (req, res) => {
     try {
       const files = req.files as Record<string, Express.Multer.File[]>;
